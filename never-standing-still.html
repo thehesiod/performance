@@ -531,6 +531,18 @@ const WP = {
   saturn:{ name:"Saturn", kind:"Planet · 6th",
     stats:[["Rings","Mostly water ice"],["Density","Less than water"],["Titan","Has lakes of methane"]],
     say:"Saturn's rings are made of billions of pieces of ice, most no bigger than a snowball. Saturn itself is so light for its size that if you could find a bathtub big enough, it would float. Its moon Titan is the only other place we know with rivers and lakes on the surface — though they are made of liquid methane, not water." },
+  halley:{ name:"Halley's Comet", kind:"Comet · runs backwards",
+    stats:[["Comes back every","74.7 years"],["Closest to the Sun","0.59 AU"],["Furthest","35.1 AU — past Neptune"],["Orbit tilt","162° — retrograde"],["Last seen","1986"],["Next visit","28 July 2061"]],
+    say:"Halley's Comet is the one almost everybody gets to see once, if they are lucky with their timing. It swings in from beyond Neptune, whips around the Sun, and disappears again for about seventy five years. It was last here in nineteen eighty six and it comes back on the twenty eighth of July, twenty sixty one — so a child today will very likely see it, probably as a grandparent. Two strange things about it. First, it runs backwards: every planet goes round the Sun one way and Halley goes the other. Second, it does not travel at a steady speed at all. Out at the far end it drifts along slowly for decades, and then it accelerates enormously and races around the Sun in a matter of weeks. Its tail is not behind it either — the tail is blown away from the Sun, so on the way out, Halley flies tail first." },
+  uranus:{ name:"Uranus", kind:"Planet · 7th",
+    stats:[["Year","84 Earth years"],["Tilt","98° — it rolls on its side"],["Temperature","−224 °C, the coldest"],["Visits","Once, Voyager 2 in 1986"]],
+    say:"Uranus is the odd one. Every other planet spins roughly upright like a top, but Uranus is tipped right over and rolls around the Sun on its side, probably because something enormous hit it long ago. That means each pole gets forty two years of continuous daylight followed by forty two years of night. It is also the coldest planet, colder even than Neptune which is further out. Only one spacecraft has ever been there, Voyager two, and only for a few hours in nineteen eighty six." },
+  neptune:{ name:"Neptune", kind:"Planet · 8th",
+    stats:[["Year","165 Earth years"],["Winds","2,100 km/h — fastest anywhere"],["Found","By mathematics, in 1846"],["Visits","Once, Voyager 2 in 1989"]],
+    say:"Neptune was discovered with a pencil before anyone saw it. Astronomers noticed Uranus was drifting off course, worked out where an unseen planet would have to be to tug it, pointed a telescope there, and found Neptune almost exactly where the maths said. It has the fastest winds in the solar system, over two thousand kilometres an hour, and a big moon called Triton that orbits backwards — a sign it was captured rather than born there. Neptune has only completed one orbit since we found it." },
+  pluto:{ name:"Pluto", kind:"Dwarf planet",
+    stats:[["Year","248 Earth years"],["Orbit tilt","17° — well off the plane"],["Odd fact","Sometimes closer than Neptune"],["Seen up close","New Horizons, 2015"]],
+    say:"Pluto does not play by the rules. Its orbit is tilted seventeen degrees out of the flat plane the planets share, and it is so stretched that for twenty years at a time Pluto is actually closer to the Sun than Neptune is. Until twenty fifteen it was just a fuzzy dot, and then New Horizons flew past and turned it into a real place, with mountains of water ice and an enormous heart-shaped glacier of frozen nitrogen. Its biggest moon, Charon, is half Pluto's own size, so the two of them swing around a point in empty space between them." },
   voyager:{ name:"Voyager 1", kind:"Spacecraft",
     stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"],["Company","Four other probes are also leaving"]],
     say:"Voyager one left Earth in nineteen seventy seven and has never stopped. It is now almost twenty six billion kilometres away, the furthest human object there is, and later this year it passes a milestone: it will be one whole light day from home, so far that its radio signals take a full day to reach us. It carries a golden record with music, greetings, and pictures of Earth, in case anyone ever finds it." },
@@ -1160,14 +1172,15 @@ function drawGlobeLand(cx, cy, R, spin){
     ctx.fillStyle   = icy ? "#DDE7F2" : "#3E7A4E";
     ctx.strokeStyle = icy ? "rgba(150,175,200,.5)" : "rgba(24,58,40,.55)";
     let run = null;
+    const trace = () => {
+      ctx.moveTo(run[0], run[1]);
+      for (let i = 2; i < run.length; i += 2) ctx.lineTo(run[i], run[i+1]);
+    };
     const flush = () => {
       if (run && run.length >= 6){
-        ctx.beginPath();
-        ctx.moveTo(run[0], run[1]);
-        for (let i = 2; i < run.length; i += 2) ctx.lineTo(run[i], run[i+1]);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); trace(); ctx.closePath(); ctx.fill();
+        /* stroke the coast itself, never the chord that closes it at the limb */
+        ctx.beginPath(); trace(); ctx.stroke();
       }
       run = null;
     };
@@ -1189,22 +1202,17 @@ function drawGlobeLand(cx, cy, R, spin){
     flush();
   }
 
-  /* Arctic sea ice sits on ocean, so it is not in the land data */
-  ctx.fillStyle = "rgba(226,238,250,.72)";
-  ctx.beginPath();
-  let open = false;
-  for (let d = -180; d <= 180; d += 4){
-    const l = d * D + spin, la = 73 * D;
-    const cla = Math.cos(la);
-    if (cla * Math.cos(l) <= 0){ continue; }
-    const x = cx + R * cla * Math.sin(l), y = cy - R * Math.sin(la);
-    if (!open){ ctx.moveTo(x, y); open = true; } else ctx.lineTo(x, y);
-  }
-  if (open){
-    ctx.lineTo(cx, cy - R);
-    ctx.closePath();
-    ctx.fill();
-  }
+  /* Arctic sea ice sits on ocean, so it is not in the land data.
+     In this projection y depends only on latitude, so a parallel is a flat line
+     and the visible cap is just the slice of the disc above it — the same from
+     every longitude, which is why it must NOT change as the globe turns. */
+  const capY = cy - R * Math.sin(73 * D);
+  const grad = ctx.createLinearGradient(0, cy - R, 0, capY);
+  grad.addColorStop(0,   "rgba(232,242,253,.80)");
+  grad.addColorStop(.72, "rgba(232,242,253,.55)");
+  grad.addColorStop(1,   "rgba(232,242,253,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - R, cy - R, R * 2, capY - (cy - R));
   ctx.restore();
 }
 
@@ -1305,17 +1313,35 @@ function sceneEarth(t){
    ================================================================= */
 
 const PLANETS = [
-  { id:"mercury", r:.155, per:.241, size:1.8, col:"#9A8F84", label:"MERCURY" },
-  { id:"venus",   r:.225, per:.615, size:2.9, col:"#D8B98A", label:"VENUS" },
-  { id:"earth",   r:.305, per:1.00, size:3.2, col:"#5AA9E0", label:"EARTH", me:true },
-  { id:"mars",    r:.385, per:1.88, size:2.4, col:"#C96A4A", label:"MARS" },
-  { id:"jupiter", r:.575, per:11.9, size:6.4, col:"#D9B48F", label:"JUPITER" },
-  { id:"saturn",  r:.740, per:29.4, size:5.4, col:"#E3CB92", label:"SATURN", rings:true }
+  { id:"mercury", r:.185, per:.241, size:1.8, col:"#9A8F84", label:"MERCURY" },
+  { id:"venus",   r:.232, per:.615, size:2.9, col:"#D8B98A", label:"VENUS" },
+  { id:"earth",   r:.261, per:1.00, size:3.2, col:"#5AA9E0", label:"EARTH", me:true },
+  { id:"mars",    r:.304, per:1.88, size:2.4, col:"#C96A4A", label:"MARS" },
+  { id:"jupiter", r:.473, per:11.9, size:6.0, col:"#D9B48F", label:"JUPITER" },
+  { id:"saturn",  r:.589, per:29.4, size:5.0, col:"#E3CB92", label:"SATURN", rings:true },
+  { id:"uranus",  r:.757, per:84.0, size:4.0, col:"#A8D8E0", label:"URANUS" },
+  { id:"neptune", r:.888, per:164.8, size:3.9, col:"#4A72D8", label:"NEPTUNE" },
+  { id:"pluto",   r:.980, per:248.0, size:1.6, col:"#C7B4A2", label:"PLUTO", dwarf:true }
 ];
 
+/* Kepler's equation — a comet at e=0.97 crawls at aphelion and whips through
+   perihelion, and drawing it at a steady rate would be a lie you can see. */
+function trueAnomaly(M, e){
+  M = ((M % 6.2832) + 6.2832) % 6.2832;
+  let E = M + e * Math.sin(M);
+  for (let i = 0; i < 8; i++){
+    const d = (E - e*Math.sin(E) - M) / (1 - e*Math.cos(E));
+    E -= d;
+    if (Math.abs(d) < 1e-9) break;
+  }
+  return 2 * Math.atan2(Math.sqrt(1+e)*Math.sin(E/2), Math.sqrt(1-e)*Math.cos(E/2));
+}
+/* perihelion 0.59 AU, aphelion 35.1 AU, retrograde */
+const HALLEY = { a:17.866, e:.96658, P:74.7, rMax:.980 / 35.14 };
+
 function sceneSolar(t){
-  const cx = W * 0.46, cy = H * 0.50;
-  const S = Math.min(W, H) * 0.52;
+  const cx = W * 0.52, cy = H * 0.50;
+  const S = Math.min(W, H) * 0.46;
   const year = t * 0.34;
   const TILT = 0.36;
 
@@ -1333,7 +1359,8 @@ function sceneSolar(t){
     const px = cx + Math.cos(th) * R, py = cy + Math.sin(th) * R * TILT;
 
     ctx.save();
-    ctx.strokeStyle = p.me ? "rgba(245,196,81,.26)" : "rgba(150,162,224,.13)";
+    ctx.strokeStyle = p.me ? "rgba(245,196,81,.26)"
+                           : (p.dwarf ? "rgba(199,180,162,.20)" : "rgba(150,162,224,.13)");
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(cx, cy, R, R*TILT, 0, 0, 6.2832); ctx.stroke();
     ctx.restore();
@@ -1377,6 +1404,44 @@ function sceneSolar(t){
            named ? p.label : null, px > cx ? "right" : "left", t);
   }
 
+  /* Halley's Comet — the same radial scale as the planets, so you can see it
+     dive from beyond Neptune's orbit right in past Venus and out again. */
+  {
+    const hv = trueAnomaly((year / HALLEY.P) * 6.2832 * 34 - 1.1, HALLEY.e);
+    const rAU = HALLEY.a * (1 - HALLEY.e*HALLEY.e) / (1 + HALLEY.e*Math.cos(hv));
+    const scale = au => S * .980 * Math.pow(au / 35.14, .36);
+    ctx.save();
+    ctx.strokeStyle = "rgba(143,227,208,.30)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 300; i++){
+      const th = (i/300) * 6.2832;
+      const rr = scale(HALLEY.a * (1 - HALLEY.e*HALLEY.e) / (1 + HALLEY.e*Math.cos(th)));
+      const px = cx + Math.cos(th) * rr, py = cy + Math.sin(th) * rr * TILT;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.restore();
+
+    const hr = scale(rAU);
+    const hx = cx + Math.cos(hv) * hr, hy = cy + Math.sin(hv) * hr * TILT;
+    const near = 1 - Math.min(1, rAU / 30);
+    ctx.save();
+    const away = Math.atan2(hy - cy, hx - cx);
+    const len = 14 + near * 52;
+    const gr = ctx.createLinearGradient(hx, hy, hx + Math.cos(away)*len, hy + Math.sin(away)*len);
+    gr.addColorStop(0, "rgba(180,246,230,.9)");
+    gr.addColorStop(1, "rgba(180,246,230,0)");
+    ctx.strokeStyle = gr; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy);
+    ctx.lineTo(hx + Math.cos(away)*len, hy + Math.sin(away)*len);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#CFF6EC";
+    ctx.beginPath(); ctx.arc(hx, hy, 2, 0, 6.2832); ctx.fill();
+    beacon("halley", hx, hy, 8, "#8FE3D0", "HALLEY'S COMET", hx > cx ? "left" : "right", t);
+  }
+
   /* Five things have left for good. Three are still talking, and none of them
      are going the same way — "out" is not one direction. */
   const PROBES = [
@@ -1400,7 +1465,9 @@ function sceneSolar(t){
             W*0.16, H*0.74, Math.min(60, W*.10),
             t*4.2, "#57D9E8", "LAYER 02, MAGNIFIED", 3.5, Math.min(14, W*.022));
 
-  scaleBar("about 3 billion km across");
+  tag(W - 24, H - 42, "HALLEY RUNS BACKWARDS — AND ITS TAIL POINTS AWAY FROM THE SUN, NOT BEHIND IT",
+      "rgba(143,227,208,.55)", "right", 9.5);
+  scaleBar("Mercury to Pluto, and out to Halley");
 }
 
 /* =================================================================

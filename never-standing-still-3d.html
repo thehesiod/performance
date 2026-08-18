@@ -4691,6 +4691,18 @@ const WP = {
   saturn:{ name:"Saturn", kind:"Planet · 6th",
     stats:[["Rings","Mostly water ice"],["Density","Less than water"],["Titan","Has lakes of methane"]],
     say:"Saturn's rings are made of billions of pieces of ice, most no bigger than a snowball. Saturn itself is so light for its size that if you could find a bathtub big enough, it would float. Its moon Titan is the only other place we know with rivers and lakes on the surface — though they are made of liquid methane, not water." },
+  halley:{ name:"Halley's Comet", kind:"Comet · runs backwards",
+    stats:[["Comes back every","74.7 years"],["Closest to the Sun","0.59 AU"],["Furthest","35.1 AU — past Neptune"],["Orbit tilt","162° — retrograde"],["Last seen","1986"],["Next visit","28 July 2061"]],
+    say:"Halley's Comet is the one almost everybody gets to see once, if they are lucky with their timing. It swings in from beyond Neptune, whips around the Sun, and disappears again for about seventy five years. It was last here in nineteen eighty six and it comes back on the twenty eighth of July, twenty sixty one — so a child today will very likely see it, probably as a grandparent. Two strange things about it. First, it runs backwards: every planet goes round the Sun one way and Halley goes the other. Second, it does not travel at a steady speed at all. Out at the far end it drifts along slowly for decades, and then it accelerates enormously and races around the Sun in a matter of weeks. Its tail is not behind it either — the tail is blown away from the Sun, so on the way out, Halley flies tail first." },
+  uranus:{ name:"Uranus", kind:"Planet · 7th",
+    stats:[["Year","84 Earth years"],["Tilt","98° — it rolls on its side"],["Temperature","−224 °C, the coldest"],["Visits","Once, Voyager 2 in 1986"]],
+    say:"Uranus is the odd one. Every other planet spins roughly upright like a top, but Uranus is tipped right over and rolls around the Sun on its side, probably because something enormous hit it long ago. That means each pole gets forty two years of continuous daylight followed by forty two years of night. It is also the coldest planet, colder even than Neptune which is further out. Only one spacecraft has ever been there, Voyager two, and only for a few hours in nineteen eighty six." },
+  neptune:{ name:"Neptune", kind:"Planet · 8th",
+    stats:[["Year","165 Earth years"],["Winds","2,100 km/h — fastest anywhere"],["Found","By mathematics, in 1846"],["Visits","Once, Voyager 2 in 1989"]],
+    say:"Neptune was discovered with a pencil before anyone saw it. Astronomers noticed Uranus was drifting off course, worked out where an unseen planet would have to be to tug it, pointed a telescope there, and found Neptune almost exactly where the maths said. It has the fastest winds in the solar system, over two thousand kilometres an hour, and a big moon called Triton that orbits backwards — a sign it was captured rather than born there. Neptune has only completed one orbit since we found it." },
+  pluto:{ name:"Pluto", kind:"Dwarf planet",
+    stats:[["Year","248 Earth years"],["Orbit tilt","17° — well off the plane"],["Odd fact","Sometimes closer than Neptune"],["Seen up close","New Horizons, 2015"]],
+    say:"Pluto does not play by the rules. Its orbit is tilted seventeen degrees out of the flat plane the planets share, and it is so stretched that for twenty years at a time Pluto is actually closer to the Sun than Neptune is. Until twenty fifteen it was just a fuzzy dot, and then New Horizons flew past and turned it into a real place, with mountains of water ice and an enormous heart-shaped glacier of frozen nitrogen. Its biggest moon, Charon, is half Pluto's own size, so the two of them swing around a point in empty space between them." },
   voyager:{ name:"Voyager 1", kind:"Spacecraft",
     stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"],["Company","Four other probes are also leaving"]],
     say:"Voyager one left Earth in nineteen seventy seven and has never stopped. It is now almost twenty six billion kilometres away, the furthest human object there is, and later this year it passes a milestone: it will be one whole light day from home, so far that its radio signals take a full day to reach us. It carries a golden record with music, greetings, and pictures of Earth, in case anyone ever finds it." },
@@ -5408,7 +5420,11 @@ function stepGlide(dt){
 const _pv = new THREE.Vector3();
 function toScreen(v){
   _pv.copy(v).project(cam);
-  return { x:(_pv.x*.5+.5)*W, y:(-_pv.y*.5+.5)*H, front:_pv.z < 1 };
+  const x = (_pv.x*.5+.5)*W, y = (-_pv.y*.5+.5)*H;
+  /* projecting a point that sits exactly at the camera yields NaN; never let
+     that reach a gradient or an arc, which throw and kill the whole frame */
+  const ok = Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(_pv.z);
+  return { x: ok ? x : -9e3, y: ok ? y : -9e3, front: ok && _pv.z < 1 };
 }
 
 let dotTex = null;
@@ -5658,10 +5674,33 @@ const PL = [
   { id:"earth",   a:1.000, e:.017, inc:0.00,  P:1.000, R:.160, col:0x4E92D8, label:"EARTH", me:true },
   { id:"mars",    a:1.524, e:.093, inc:1.85,  P:1.881, R:.125, col:0xC96A4A, label:"MARS" },
   { id:"jupiter", a:5.203, e:.048, inc:1.30,  P:11.86, R:.330, col:0xD9B48F, label:"JUPITER" },
-  { id:"saturn",  a:9.537, e:.054, inc:2.49,  P:29.46, R:.290, col:0xE3CB92, label:"SATURN", rings:true }
+  { id:"saturn",  a:9.537, e:.054, inc:2.49,  P:29.46, R:.290, col:0xE3CB92, label:"SATURN", rings:true },
+  { id:"uranus",  a:19.19, e:.046, inc:0.77,  P:84.01, R:.215, col:0xA8D8E0, label:"URANUS" },
+  { id:"neptune", a:30.07, e:.009, inc:1.77,  P:164.8, R:.210, col:0x4A72D8, label:"NEPTUNE" },
+  /* Pluto is a dwarf planet, and it behaves like one: 17 degrees off the plane
+     and eccentric enough to duck inside Neptune's orbit for 20 years at a time */
+  { id:"pluto",   a:39.48, e:.2488, inc:17.16, P:248.0, R:.075, col:0xC7B4A2, label:"PLUTO", dwarf:true }
 ];
-/* distances compressed hard, so Mercury and Saturn can share one frame */
-const AUs = a => Math.pow(a, .42) * 7.4;
+/* distances compressed hard, so Mercury and Pluto can share one frame */
+const AUs = a => Math.pow(a, .36) * 8.2;
+
+/* Solve Kepler's equation. Circular orbits barely need this, but a comet at
+   e=0.97 crawls near aphelion and whips through perihelion — constant angular
+   speed would be a lie you can see. */
+function trueAnomaly(M, e){
+  M = ((M % 6.2832) + 6.2832) % 6.2832;
+  let E = M + e * Math.sin(M);
+  for (let i = 0; i < 8; i++){
+    const d = (E - e*Math.sin(E) - M) / (1 - e*Math.cos(E));
+    E -= d;
+    if (Math.abs(d) < 1e-9) break;
+  }
+  return 2 * Math.atan2(Math.sqrt(1+e)*Math.sin(E/2), Math.sqrt(1-e)*Math.cos(E/2));
+}
+
+/* Halley: perihelion 0.593 AU, aphelion 35.14 AU, i = 161.96 deg — retrograde,
+   it runs the opposite way round to every planet. */
+const HALLEY = { a:17.866, e:.96658, inc:161.96, P:74.7 };
 
 layer(2, {
   views:[["Tilted","tilt"],["Top-down","top"],["Edge-on","edge"],["Out to Voyager","voy"]],
@@ -5688,30 +5727,37 @@ layer(2, {
       sc.add(g);
 
       const pts = [];
-      for (let i = 0; i <= 220; i++){
-        const th = (i/220)*6.2832;
+      for (let i = 0; i <= 240; i++){
+        const th = (i/240)*6.2832;
         const r = AUs(p.a * (1 - p.e*p.e) / (1 + p.e*Math.cos(th)));
         pts.push(new THREE.Vector3(r*Math.cos(th), r*Math.sin(th), 0));
       }
-      g.add(lineOf(pts, p.me ? 0xF5C451 : 0x8C97C8, p.me ? .45 : .20));
+      g.add(lineOf(pts, p.me ? 0xF5C451 : (p.dwarf ? 0xC7B4A2 : 0x8C97C8),
+                   p.me ? .45 : (p.dwarf ? .30 : .20)));
+
+      /* The holder carries the orbital position. Only the body itself spins —
+         rings and moons must NOT inherit that spin, or they precess once per
+         rotation instead of holding a fixed orientation in space. */
+      const holder = new THREE.Object3D();
+      g.add(holder);
 
       const body = new THREE.Mesh(new THREE.SphereGeometry(p.R, 32, 24),
         new THREE.MeshPhongMaterial({ color:p.col, shininess:6 }));
-      g.add(body);
+      holder.add(body);
 
       if (p.rings){
         const rg = new THREE.Mesh(new THREE.RingGeometry(p.R*1.45, p.R*2.3, 72),
           new THREE.MeshBasicMaterial({ color:0xE3CB92, transparent:true, opacity:.55,
                                         side:THREE.DoubleSide }));
-        rg.rotation.x = .48;
-        body.add(rg);
+        rg.rotation.x = 26.73 * Math.PI/180;   /* Saturn's real axial tilt, fixed */
+        holder.add(rg);
       }
       if (p.me){
         const moon = new THREE.Mesh(new THREE.SphereGeometry(p.R*.27, 16, 12),
           new THREE.MeshPhongMaterial({ color:0xC9CEE8 }));
-        this.moon = moon; body.add(moon);
+        this.moon = moon; holder.add(moon);
       }
-      this.bodies.push({ p, g, body });
+      this.bodies.push({ p, g, holder, body });
     }
 
     /* The escapees, each on its real course. Voyager 1 climbed ~35 degrees north
@@ -5733,6 +5779,22 @@ layer(2, {
     }
     this.voy = this.probes[0].at;
 
+    /* Halley's Comet, on its real retrograde and steeply tilted orbit */
+    const hg = this.halleyGroup = new THREE.Group();
+    hg.rotation.x = HALLEY.inc * Math.PI/180;
+    sc.add(hg);
+    const hp = [];
+    for (let i = 0; i <= 400; i++){
+      const th = (i/400)*6.2832;
+      const r = AUs(HALLEY.a * (1 - HALLEY.e*HALLEY.e) / (1 + HALLEY.e*Math.cos(th)));
+      hp.push(new THREE.Vector3(r*Math.cos(th), r*Math.sin(th), 0));
+    }
+    hg.add(lineOf(hp, 0x8FE3D0, .34));
+    this.halley = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10),
+      new THREE.MeshBasicMaterial({ color:0xCFF6EC }));
+    hg.add(this.halley);
+    this.halleyAt = new THREE.Vector3();
+
     /* the ecliptic, so "the planets share a plane" is visible not asserted */
     const ep = [];
     for (let i = 0; i <= 160; i++){
@@ -5744,10 +5806,10 @@ layer(2, {
     this._w = new THREE.Vector3();
   },
   preset(v){
-    return { tilt:{ az:-1.05, el:.42, dist:46 },
-             top :{ az:-1.05, el:1.47, dist:46 },
-             edge:{ az:-1.05, el:.012, dist:44 },
-             voy :{ az:-1.05, el:.62, dist:200 } }[v];
+    return { tilt:{ az:-1.05, el:.42, dist:66 },
+             top :{ az:-1.05, el:1.47, dist:66 },
+             edge:{ az:-1.05, el:.012, dist:62 },
+             voy :{ az:-1.05, el:.62, dist:230 } }[v];
   },
   home(){
     orb.mode = "orbit"; orb.minD = 6; orb.maxD = 260; orb.tgt.set(0,0,0);
@@ -5758,11 +5820,16 @@ layer(2, {
   update(t){
     const yr = t * .17;
     for (const b of this.bodies){
-      const th = (yr / b.p.P) * 6.2832 - 1.1;
+      const th = trueAnomaly((yr / b.p.P) * 6.2832 - 1.1, b.p.e);
       const r = AUs(b.p.a * (1 - b.p.e*b.p.e) / (1 + b.p.e*Math.cos(th)));
-      b.body.position.set(r*Math.cos(th), r*Math.sin(th), 0);
-      b.body.rotation.z = t * 2;
+      b.holder.position.set(r*Math.cos(th), r*Math.sin(th), 0);
+      b.body.rotation.z = t * 2;          /* the planet turns; its rings do not */
     }
+    /* Halley, on real Kepler timing */
+    const hv = trueAnomaly((yr / HALLEY.P) * 6.2832 - 1.1, HALLEY.e);
+    const hr = AUs(HALLEY.a * (1 - HALLEY.e*HALLEY.e) / (1 + HALLEY.e*Math.cos(hv)));
+    this.halley.position.set(hr*Math.cos(hv), hr*Math.sin(hv), 0);
+    this.halley.getWorldPosition(this.halleyAt);
     if (this.moon){
       const ma = t*5.2;
       this.moon.position.set(Math.cos(ma)*.30, Math.sin(ma)*.30, 0);
@@ -5775,19 +5842,41 @@ layer(2, {
     else mark("sun", -9e3,-9e3,1);
 
     for (const b of this.bodies){
-      b.body.getWorldPosition(w);
+      b.holder.getWorldPosition(w);
       const s = toScreen(w);
       if (!s.front){ mark(b.p.id, -9e3,-9e3,1); continue; }
       const named = b.p.me || hoverId === b.p.id || selId === b.p.id;
       beacon(b.p.id, s.x, s.y, 9, b.p.me ? "#F5C451" : "#E4D6B4",
              named ? b.p.label : null, sideAt(s.x), t);
     }
+    const hs = toScreen(this.halleyAt);
+    if (hs.front && c0.front){
+      /* a comet's tail is blown away from the Sun, not backwards along its path */
+      const away = Math.atan2(hs.y - c0.y, hs.x - c0.x);
+      const near = 1 - Math.min(1, this.halleyAt.length() / 26);
+      ctx.save();
+      ctx.globalAlpha = .30 + near * .6;
+      const gr = ctx.createLinearGradient(hs.x, hs.y,
+        hs.x + Math.cos(away)*(18 + near*46), hs.y + Math.sin(away)*(18 + near*46));
+      gr.addColorStop(0, "rgba(180,246,230,.85)");
+      gr.addColorStop(1, "rgba(180,246,230,0)");
+      ctx.strokeStyle = gr; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(hs.x, hs.y);
+      ctx.lineTo(hs.x + Math.cos(away)*(18 + near*46), hs.y + Math.sin(away)*(18 + near*46));
+      ctx.stroke();
+      ctx.restore();
+      beacon("halley", hs.x, hs.y, 8, "#8FE3D0", "HALLEY'S COMET", sideAt(hs.x), t);
+    } else mark("halley", -9e3, -9e3, 1);
+
     /* The probes are usually far outside the frame — that IS the point, so give
        them edge pointers rather than markers nobody can reach */
     let edgeSlot = 0;
     for (const pr of this.probes){
       const v = toScreen(pr.at);
-      const onScreen = v.front && v.x > 10 && v.x < W - 10 && v.y > 10 && v.y < H - 10;
+      /* the readout sits top-right and the hint along the bottom; a probe label
+         landing in either is unreadable, so treat those zones as off-view */
+      const clear = !(v.x > W*.58 && v.y < H*.17) && v.y < H - 62;
+      const onScreen = v.front && v.x > 10 && v.x < W - 10 && v.y > 10 && clear;
       if (onScreen){
         beacon(pr.id, v.x, v.y, 8, "#F5C451", pr.label, sideAt(v.x), t);
       } else {
@@ -5804,15 +5893,17 @@ layer(2, {
     }
 
     if (this.view === "edge")
-      tag(W/2, H*.86, "EDGE-ON — EVERY PLANET RIDES ALMOST THE SAME FLAT PLANE",
+      tag(W/2, H*.855, "EDGE-ON — THE PLANETS SHARE ONE PLANE TO WITHIN A FEW DEGREES",
           "rgba(245,196,81,.75)", "center", 10);
+      tag(W/2, H*.885, "MERCURY LEANS 7° · PLUTO 17° · HALLEY 162°, RUNNING BACKWARDS",
+          "rgba(143,227,208,.7)", "center", 9.5);
     if (this.view === "voy")
       tag(W/2, H*.86, "THREE ESCAPEES, THREE DIRECTIONS — VOYAGER 1 NORTH, VOYAGER 2 SOUTH, NEW HORIZONS NEAR THE PLANE",
           "rgba(245,196,81,.75)", "center", 10);
 
     magnifier(c0.x, c0.y, W*.15, H*.76, Math.min(56, W*.094),
               t*4.2, "#57D9E8", "LAYER 02, MAGNIFIED", 3.5, Math.min(13, W*.021));
-    scaleBar("out to 172 AU — Voyager 1 · radii compressed");   /* the probes set the scale */
+    scaleBar("Mercury to Pluto, and beyond · radii compressed");   /* the probes set the scale */
   }
 });
 
@@ -6530,7 +6621,11 @@ function frame(now){
 
   if (mix < 1 && prevScene >= 0){
     hot = [];
-    paintScene(prevScene, 1 - e, dir > 0 ? 1 - .55*e : 1 + 1.6*e, false);
+    /* the outgoing layer only gets a HUD pass if it is flat — a spatial one
+       would be projected through the incoming layer's camera, which is wrong
+       and can be degenerate */
+    if (!isSpatial(prevScene))
+      paintScene(prevScene, 1 - e, dir > 0 ? 1 - .55*e : 1 + 1.6*e, false);
     paintScene(cur, e, dir > 0 ? 2.2 - 1.2*e : .42 + .58*e, false);
   } else {
     hot = [];
