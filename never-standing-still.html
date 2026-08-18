@@ -532,10 +532,16 @@ const WP = {
     stats:[["Rings","Mostly water ice"],["Density","Less than water"],["Titan","Has lakes of methane"]],
     say:"Saturn's rings are made of billions of pieces of ice, most no bigger than a snowball. Saturn itself is so light for its size that if you could find a bathtub big enough, it would float. Its moon Titan is the only other place we know with rivers and lakes on the surface — though they are made of liquid methane, not water." },
   voyager:{ name:"Voyager 1", kind:"Spacecraft",
-    stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"]],
+    stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"],["Company","Four other probes are also leaving"]],
     say:"Voyager one left Earth in nineteen seventy seven and has never stopped. It is now almost twenty six billion kilometres away, the furthest human object there is, and later this year it passes a milestone: it will be one whole light day from home, so far that its radio signals take a full day to reach us. It carries a golden record with music, greetings, and pictures of Earth, in case anyone ever finds it." },
 
   /* ---- layer 4: neighbourhood stars ---- */
+  voyager2:{ name:"Voyager 2", kind:"Spacecraft",
+    stats:[["Launched","1977 — 16 days before Voyager 1"],["Distance now","143 AU"],["Left the heliosphere","5 November 2018"],["Heading","South, toward Pavo"]],
+    say:"Voyager two actually launched first, sixteen days before Voyager one, and it is the only spacecraft ever to visit Uranus and Neptune. Everything we know about those two worlds up close, we know from this one machine flying past in the nineteen eighties. It left the Sun's bubble in twenty eighteen and is now a hundred and forty three times further from the Sun than we are. And here is the part people miss: it is not following Voyager one. It is diving south, out of the flat plane of the planets, toward a constellation called Pavo, the peacock." },
+  newhorizons:{ name:"New Horizons", kind:"Spacecraft",
+    stats:[["Launched","19 January 2006"],["Pluto flyby","14 July 2015"],["Arrokoth flyby","1 January 2019"],["Distance now","64 AU"],["Speed","13.7 km/s"]],
+    say:"New Horizons is the newest of the escapees. It left Earth faster than anything before it and still took nine and a half years to reach Pluto, which tells you how absurdly far away Pluto is. In twenty fifteen it turned Pluto from a fuzzy dot into a real world with ice mountains and a heart-shaped glacier. Then it flew on and photographed a tiny frozen snowman called Arrokoth, the most distant object any spacecraft has ever visited up close. It is still going, and still sending pictures home." },
   alphacen:{ name:"Alpha Centauri", kind:"Nearest star system",
     stats:[["Distance","4.37 light-years"],["Stars","Three"],["Nearest of all","Proxima, 4.24 ly"]],
     say:"Alpha Centauri is the closest star system to us, four point three seven light years away. That means the light you would see left it more than four years ago. It is really three stars together, and the nearest one, Proxima Centauri, has a planet going round it at just the right distance for liquid water. Even so, our fastest spacecraft would take tens of thousands of years to get there." },
@@ -563,8 +569,8 @@ const WP = {
     stats:[["Distance","26,000 light-years"],["Mass","4.3 million Suns"],["First photographed","2022"]],
     say:"Right at the centre of the Milky Way is a black hole with the mass of four point three million Suns squeezed into a space smaller than our solar system. Nothing that falls in comes back out, not even light. In twenty twenty two, telescopes all over the Earth worked together as one giant camera and took its picture." },
   orionarm:{ name:"The Orion Arm", kind:"Our spiral arm",
-    stats:[["Our address","26,000 ly from centre"],["Width","About 3,500 light-years"],["What an arm is","A wave, not a fixed structure"],["Arms vs stars","The arms turn more slowly"]],
-    say:"We do not live in the busy middle of the galaxy, or out in the empty edge. We live on a modest spiral arm called the Orion Arm — a quiet suburb. But here is the surprise: a spiral arm is not a solid thing made of fixed stars. It is a wave, a bit like a traffic jam on a motorway. The jam crawls along slowly while individual cars drive into the back of it, shuffle through, and come out the front. Stars do the same. The arms turn more slowly than the stars do, so the Sun is slowly overtaking our own arm, and will spend hundreds of millions of years drifting out of it and on toward the next one." },
+    stats:[["Our address","26,000 ly from centre"],["Width","About 3,500 light-years"],["What an arm is","A wave, not a fixed structure"],["Why it glows","Young blue stars that die inside it"],["In infrared","The arms nearly disappear"]],
+    say:"We do not live in the busy middle of the galaxy, or out in the empty edge. We live on a modest spiral arm called the Orion Arm — a quiet suburb. But a spiral arm is not a solid thing made of fixed stars. It is a wave, like a traffic jam on a motorway: the jam crawls along slowly while cars drive into the back of it, shuffle through, and come out the front. Stars do the same, and the Sun is slowly overtaking our own arm. So why do the arms glow, if the stars just pass through? Because the arms are not lit by ordinary stars. When gas gets squeezed entering the wave, brand new stars ignite, and the biggest of them are blue, blindingly bright, and die young — in a few million years, which is less time than it takes to cross the arm. They are born in the arm, they blaze, and they burn out before they can leave it. Count ordinary steady stars like the Sun instead, and the arms almost vanish." },
   pillars:{ name:"The Pillars of Creation", kind:"Star nursery",
     stats:[["Distance","About 6,500 light-years"],["Height","Several light-years"],["Photographed","Hubble 1995, Webb 2022"]],
     say:"These are towers of gas and dust light years tall, inside the Eagle Nebula, and new stars are being made inside them right now. Hubble took the famous picture in nineteen ninety five, and the James Webb telescope took a sharper one in twenty twenty two. Every atom in your body was cooked in a place like this." },
@@ -967,21 +973,45 @@ function galaxySprite(size, seed, arms, twist){
   disc.addColorStop(1, "rgba(120,140,235,0)");
   g.fillStyle = disc; g.fillRect(0, 0, size, size);
 
-  const n = Math.round(size * 9);
+  /* Spiral arms are NOT a crowd of ordinary stars. In infrared light, which
+     traces the old population, arms are only a modest density bump. What lights
+     an arm is transient: gas compressed entering the wave ignites massive blue
+     stars, and they burn out in a few million years — less time than it takes to
+     cross the arm. So: a numerous, gently-armed old disc, with a bright, tightly
+     armed young population laid over it. */
+  const n = Math.round(size * 17);
+  const K = 6.2832 / arms;
   for (let i = 0; i < n; i++){
-    const t = Math.pow(rnd(), .48);
-    const r = R * (.07 + .93 * t);
-    const arm = Math.floor(rnd() * arms);
-    const scatter = (rnd() + rnd() + rnd() - 1.5) * (.30 / (.38 + t));
-    const th = arm * (6.2832 / arms) + twist * Math.log(r / (R * .07)) + scatter;
-    const near = t < .22;
-    g.fillStyle = near ? "rgba(255,238,205," + (.5 + rnd() * .5) + ")"
-      : (rnd() < .14 ? "rgba(255,196,196," + (.3 + rnd() * .5) + ")"
-                     : "rgba(206,222,255," + (.16 + rnd() * .62) + ")");
-    g.beginPath();
-    g.arc(R + Math.cos(th) * r, R + Math.sin(th) * r,
-          near ? .6 + rnd() : .35 + rnd() * rnd() * 1.5, 0, 6.2832);
-    g.fill();
+    const u = Math.pow(rnd(), .46);
+    const r = R * (.05 + .95 * u);
+    const phase = twist * Math.log(r / (R * .05));
+    const young = rnd() < .20;
+    let th, ridge = 9;
+    if (young){
+      const arm = Math.floor(rnd() * arms);
+      const scat = (rnd() + rnd() + rnd() - 1.5) * (.19 / (.30 + u));
+      th = arm * K + phase + scat;
+      ridge = Math.abs(scat);
+    } else {
+      /* the old disc gets only a gentle pull toward the ridge — a ~20% bump */
+      th = rnd() * 6.2832;
+      const rel = ((th - phase) % K + K) % K - K/2;
+      th -= rel * .26;
+    }
+    const x = R + Math.cos(th) * r, y = R + Math.sin(th) * r;
+    let col, rad;
+    if (young && ridge < .26 && rnd() < .30){
+      col = "rgba(255,158,175," + (.55 + rnd() * .4) + ")";     /* HII — the nurseries */
+      rad = 1.3 + rnd() * 2.3;
+    } else if (young){
+      col = "rgba(196,220,255," + (.70 + rnd() * .3) + ")";     /* young, hot, doomed */
+      rad = .9 + rnd() * 1.5;
+    } else {
+      col = "rgba(236,228,210," + (.10 + rnd() * .26) + ")";    /* the old, patient majority */
+      rad = .32 + rnd() * rnd() * 1.15;
+    }
+    g.fillStyle = col;
+    g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fill();
   }
 
   const b = g.createRadialGradient(R, R, 0, R, R, R * .13);
@@ -1347,15 +1377,23 @@ function sceneSolar(t){
            named ? p.label : null, px > cx ? "right" : "left", t);
   }
 
-  /* Voyager 1, off at the edge and still going */
-  const vx = W * 0.945, vy = H * 0.855;
-  ctx.save();
-  ctx.strokeStyle = "rgba(245,196,81,.22)"; ctx.lineWidth = 1; ctx.setLineDash([2,5]);
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath(); ctx.arc(vx, vy, 2, 0, 6.2832); ctx.fill();
-  beacon("voyager", vx, vy, 7, "#F5C451", "VOYAGER 1", "left", t);
+  /* Five things have left for good. Three are still talking, and none of them
+     are going the same way — "out" is not one direction. */
+  const PROBES = [
+    { id:"voyager",     x:.905, y:.845, label:"VOYAGER 1 · 172 AU" },
+    { id:"voyager2",    x:.945, y:.585, label:"VOYAGER 2 · 143 AU" },
+    { id:"newhorizons", x:.855, y:.345, label:"NEW HORIZONS · 64 AU" }
+  ];
+  for (const pr of PROBES){
+    const px2 = W * pr.x, py2 = H * pr.y;
+    ctx.save();
+    ctx.strokeStyle = "rgba(245,196,81,.20)"; ctx.lineWidth = 1; ctx.setLineDash([2,5]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px2, py2); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(px2, py2, 2, 0, 6.2832); ctx.fill();
+    beacon(pr.id, px2, py2, 7, "#F5C451", pr.label, "left", t);
+  }
 
   magnifier(cx + S*.305*Math.cos(year*6.2832 - 1.1),
             cy + S*.305*TILT*Math.sin(year*6.2832 - 1.1),

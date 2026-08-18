@@ -4692,10 +4692,16 @@ const WP = {
     stats:[["Rings","Mostly water ice"],["Density","Less than water"],["Titan","Has lakes of methane"]],
     say:"Saturn's rings are made of billions of pieces of ice, most no bigger than a snowball. Saturn itself is so light for its size that if you could find a bathtub big enough, it would float. Its moon Titan is the only other place we know with rivers and lakes on the surface — though they are made of liquid methane, not water." },
   voyager:{ name:"Voyager 1", kind:"Spacecraft",
-    stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"]],
+    stats:[["Launched","1977"],["Distance now","25.8 billion km — 172 AU"],["Speed","About 17 km/s"],["Milestone","One light-day out, Nov 2026"],["Company","Four other probes are also leaving"]],
     say:"Voyager one left Earth in nineteen seventy seven and has never stopped. It is now almost twenty six billion kilometres away, the furthest human object there is, and later this year it passes a milestone: it will be one whole light day from home, so far that its radio signals take a full day to reach us. It carries a golden record with music, greetings, and pictures of Earth, in case anyone ever finds it." },
 
   /* ---- layer 4: neighbourhood stars ---- */
+  voyager2:{ name:"Voyager 2", kind:"Spacecraft",
+    stats:[["Launched","1977 — 16 days before Voyager 1"],["Distance now","143 AU"],["Left the heliosphere","5 November 2018"],["Heading","South, toward Pavo"]],
+    say:"Voyager two actually launched first, sixteen days before Voyager one, and it is the only spacecraft ever to visit Uranus and Neptune. Everything we know about those two worlds up close, we know from this one machine flying past in the nineteen eighties. It left the Sun's bubble in twenty eighteen and is now a hundred and forty three times further from the Sun than we are. And here is the part people miss: it is not following Voyager one. It is diving south, out of the flat plane of the planets, toward a constellation called Pavo, the peacock." },
+  newhorizons:{ name:"New Horizons", kind:"Spacecraft",
+    stats:[["Launched","19 January 2006"],["Pluto flyby","14 July 2015"],["Arrokoth flyby","1 January 2019"],["Distance now","64 AU"],["Speed","13.7 km/s"]],
+    say:"New Horizons is the newest of the escapees. It left Earth faster than anything before it and still took nine and a half years to reach Pluto, which tells you how absurdly far away Pluto is. In twenty fifteen it turned Pluto from a fuzzy dot into a real world with ice mountains and a heart-shaped glacier. Then it flew on and photographed a tiny frozen snowman called Arrokoth, the most distant object any spacecraft has ever visited up close. It is still going, and still sending pictures home." },
   alphacen:{ name:"Alpha Centauri", kind:"Nearest star system",
     stats:[["Distance","4.37 light-years"],["Stars","Three"],["Nearest of all","Proxima, 4.24 ly"]],
     say:"Alpha Centauri is the closest star system to us, four point three seven light years away. That means the light you would see left it more than four years ago. It is really three stars together, and the nearest one, Proxima Centauri, has a planet going round it at just the right distance for liquid water. Even so, our fastest spacecraft would take tens of thousands of years to get there." },
@@ -4736,7 +4742,7 @@ const WP = {
     say:"Right at the centre of the Milky Way is a black hole with the mass of four point three million Suns squeezed into a space smaller than our solar system. Nothing that falls in comes back out, not even light. In twenty twenty two, telescopes all over the Earth worked together as one giant camera and took its picture." },
   orionarm:{ name:"The Orion Arm", kind:"Our spiral arm",
     stats:[["Our address","26,000 ly from centre"],["Width","About 3,500 light-years"],["Neighbours","Perseus and Sagittarius arms"]],
-    say:"We do not live in the busy middle of the galaxy, or out in the empty edge. We live on a modest spiral arm called the Orion Arm — a quiet suburb. But here is the surprise: a spiral arm is not a solid thing made of fixed stars. It is a wave, a bit like a traffic jam on a motorway. The jam crawls along slowly while individual cars drive into the back of it, shuffle through, and come out the front. Stars do the same. The arms turn more slowly than the stars do, so the Sun is slowly overtaking our own arm, and will spend hundreds of millions of years drifting out of it and on toward the next one." },
+    say:"We do not live in the busy middle of the galaxy, or out in the empty edge. We live on a modest spiral arm called the Orion Arm — a quiet suburb. But a spiral arm is not a solid thing made of fixed stars. It is a wave, like a traffic jam on a motorway: the jam crawls along slowly while cars drive into the back of it, shuffle through, and come out the front. Stars do the same, and the Sun is slowly overtaking our own arm. So why do the arms glow, if the stars just pass through? Because the arms are not lit by ordinary stars. When gas gets squeezed entering the wave, brand new stars ignite, and the biggest of them are blue, blindingly bright, and die young — in a few million years, which is less time than it takes to cross the arm. They are born in the arm, they blaze, and they burn out before they can leave it. Count ordinary steady stars like the Sun instead, and the arms almost vanish." },
   pillars:{ name:"The Pillars of Creation", kind:"Star nursery",
     stats:[["Distance","About 6,500 light-years"],["Height","Several light-years"],["Photographed","Hubble 1995, Webb 2022"]],
     say:"These are towers of gas and dust light years tall, inside the Eagle Nebula, and new stars are being made inside them right now. Hubble took the famous picture in nineteen ninety five, and the James Webb telescope took a sharper one in twenty twenty two. Every atom in your body was cooked in a place like this." },
@@ -5708,14 +5714,24 @@ layer(2, {
       this.bodies.push({ p, g, body });
     }
 
-    /* Voyager 1 — it left the ecliptic climbing about 35 degrees */
-    const vd = AUs(172.6), vi = 35*Math.PI/180;
-    this.voy = new THREE.Vector3(vd*Math.cos(vi)*Math.cos(1.05),
-                                 vd*Math.cos(vi)*Math.sin(1.05), vd*Math.sin(vi));
-    sc.add(lineOf([new THREE.Vector3(0,0,0), this.voy], 0xF5C451, .18));
-    const vm = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 10),
-      new THREE.MeshBasicMaterial({ color:0xffffff }));
-    vm.position.copy(this.voy); sc.add(vm);
+    /* The escapees, each on its real course. Voyager 1 climbed ~35 degrees north
+       of the ecliptic; Voyager 2 dived ~48 degrees south toward Pavo; New Horizons
+       stayed near the plane, heading for Sagittarius. "Out" is not one direction. */
+    this.probes = [
+      { id:"voyager",     au:172.6, inc: 35*Math.PI/180, az: 1.05, label:"VOYAGER 1 · 172 AU" },
+      { id:"voyager2",    au:143.1, inc:-48*Math.PI/180, az: 2.55, label:"VOYAGER 2 · 143 AU" },
+      { id:"newhorizons", au: 64.5, inc: -2*Math.PI/180, az:-0.62, label:"NEW HORIZONS · 64 AU" }
+    ];
+    for (const pr of this.probes){
+      const d = AUs(pr.au);
+      pr.at = new THREE.Vector3(d*Math.cos(pr.inc)*Math.cos(pr.az),
+                                d*Math.cos(pr.inc)*Math.sin(pr.az), d*Math.sin(pr.inc));
+      sc.add(lineOf([new THREE.Vector3(0,0,0), pr.at], 0xF5C451, .17));
+      const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10),
+        new THREE.MeshBasicMaterial({ color:0xffffff }));
+      m.position.copy(pr.at); sc.add(m);
+    }
+    this.voy = this.probes[0].at;
 
     /* the ecliptic, so "the planets share a plane" is visible not asserted */
     const ep = [];
@@ -5766,35 +5782,37 @@ layer(2, {
       beacon(b.p.id, s.x, s.y, 9, b.p.me ? "#F5C451" : "#E4D6B4",
              named ? b.p.label : null, sideAt(s.x), t);
     }
-    /* Voyager is normally far outside the frame — that is the point, so say so
-       with an edge pointer rather than a marker nobody can reach */
-    const v = toScreen(this.voy);
-    const onScreen = v.front && v.x > 8 && v.x < W - 8 && v.y > 8 && v.y < H - 8;
-    if (onScreen){
-      beacon("voyager", v.x, v.y, 8, "#F5C451", "VOYAGER 1", sideAt(v.x), t);
-    } else {
-      mark("voyager", -9e3, -9e3, 1);
-      const ex = Math.max(26, Math.min(W - 26, v.front ? v.x : W - 26));
-      const ey = Math.max(26, Math.min(H - 90, v.front ? v.y : 26));
-      ctx.save();
-      ctx.strokeStyle = "rgba(245,196,81,.55)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(ex - 7, ey + 7); ctx.lineTo(ex, ey); ctx.lineTo(ex - 7, ey - 7);
-      ctx.stroke();
-      ctx.restore();
-      tag(ex - 12, ey, "VOYAGER 1 — OFF THIS VIEW", "rgba(245,196,81,.7)", "right", 9.5);
+    /* The probes are usually far outside the frame — that IS the point, so give
+       them edge pointers rather than markers nobody can reach */
+    let edgeSlot = 0;
+    for (const pr of this.probes){
+      const v = toScreen(pr.at);
+      const onScreen = v.front && v.x > 10 && v.x < W - 10 && v.y > 10 && v.y < H - 10;
+      if (onScreen){
+        beacon(pr.id, v.x, v.y, 8, "#F5C451", pr.label, sideAt(v.x), t);
+      } else {
+        mark(pr.id, -9e3, -9e3, 1);
+        const ey = 30 + edgeSlot * 17; edgeSlot++;
+        ctx.save();
+        ctx.strokeStyle = "rgba(245,196,81,.45)"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(W - 33, ey + 5); ctx.lineTo(W - 26, ey); ctx.lineTo(W - 33, ey - 5);
+        ctx.stroke();
+        ctx.restore();
+        tag(W - 40, ey, pr.label + " — OFF THIS VIEW", "rgba(245,196,81,.6)", "right", 9);
+      }
     }
 
     if (this.view === "edge")
       tag(W/2, H*.86, "EDGE-ON — EVERY PLANET RIDES ALMOST THE SAME FLAT PLANE",
           "rgba(245,196,81,.75)", "center", 10);
     if (this.view === "voy")
-      tag(W/2, H*.86, "VOYAGER 1 IS 18 TIMES FURTHER OUT THAN SATURN — AND STILL GOING",
+      tag(W/2, H*.86, "THREE ESCAPEES, THREE DIRECTIONS — VOYAGER 1 NORTH, VOYAGER 2 SOUTH, NEW HORIZONS NEAR THE PLANE",
           "rgba(245,196,81,.75)", "center", 10);
 
     magnifier(c0.x, c0.y, W*.15, H*.76, Math.min(56, W*.094),
               t*4.2, "#57D9E8", "LAYER 02, MAGNIFIED", 3.5, Math.min(13, W*.021));
-    scaleBar("out to 172 AU — Voyager 1 · radii compressed");
+    scaleBar("out to 172 AU — Voyager 1 · radii compressed");   /* the probes set the scale */
   }
 });
 
@@ -5977,29 +5995,44 @@ const BOB    = 1.2;                /* drawn amplitude — about 4x the real 320 
 const OMEGA_SUN = .100, OMEGA_ARMS = .080;
 
 layer(4, {
-  views:[["Tilted","tilt"],["Top-down","top"],["Edge-on","edge"]],
+  views:[["Tilted","tilt"],["Top-down","top"],["Edge-on","edge"],["Ride with the arms","arms"]],
   view:"tilt",
   build(){
     const sc = this.scene = new THREE.Scene();
     sc.add(skyBox(3000, 1400, 55, 7));
 
-    const rnd = rngFrom(4242), pos = [], col = [];
-    const ARMS = 4, TWIST = 2.35;
-    for (let i = 0; i < 78000; i++){
-      const u = Math.pow(rnd(), .48);
-      const r = DISC_R * (.06 + .94*u);
-      const arm = Math.floor(rnd()*ARMS);
-      const scat = (rnd()+rnd()+rnd()-1.5) * (.34/(.30+u));
-      const th = arm*(6.2832/ARMS) + TWIST*Math.log(r/(DISC_R*.06)) + scat;
+    /* Arms are traced by a young population that dies before it can leave them,
+       not by a crowd of ordinary stars. Old disc = numerous, gently armed.
+       Young + HII = few, tightly armed, and far brighter. Rendered as separate
+       clouds so the tracers can carry more weight per point. */
+    const rnd = rngFrom(4242);
+    const ARMS = 4, TWIST = 2.35, K = 6.2832/ARMS;
+    const oldP = [], oldC = [], hotP = [], hotC = [];
+    for (let i = 0; i < 96000; i++){
+      const u = Math.pow(rnd(), .46);
+      const r = DISC_R * (.05 + .95*u);
+      const phase = TWIST*Math.log(r/(DISC_R*.05));
+      const young = rnd() < .20;
+      let th, ridge = 9;
+      if (young){
+        const arm = Math.floor(rnd()*ARMS);
+        const scat = (rnd()+rnd()+rnd()-1.5) * (.19/(.30+u));
+        th = arm*K + phase + scat;
+        ridge = Math.abs(scat);
+      } else {
+        th = rnd()*6.2832;
+        const rel = ((th - phase) % K + K) % K - K/2;
+        th -= rel * .26;                     /* only a gentle ~20% arm bump */
+      }
       const z = (rnd()+rnd()+rnd()-1.5) * .82 * (1 - .45*u);
-      pos.push(r*Math.cos(th), r*Math.sin(th), z);
-      const young = u < .2;
-      if (young)      col.push(1, .93, .78);
-      else if (rnd() < .13) col.push(1, .74, .74);
-      else            col.push(.76, .84, 1);
+      const x = r*Math.cos(th), y = r*Math.sin(th);
+      if (young && ridge < .26 && rnd() < .30){ hotP.push(x,y,z); hotC.push(1,.54,.63); }
+      else if (young){                        hotP.push(x,y,z); hotC.push(.70,.84,1); }
+      else {                                  oldP.push(x,y,z); oldC.push(.58,.53,.45); }
     }
     const disc = this.disc = new THREE.Group();
-    disc.add(cloud(pos, col, .40, .95));
+    disc.add(cloud(oldP, oldC, .30, .50));       /* the smooth majority */
+    disc.add(cloud(hotP, hotC, .82, .92));       /* what actually draws the arms */
     sc.add(disc);
 
     /* the bulge */
@@ -6042,7 +6075,8 @@ layer(4, {
   preset(v){
     return { tilt:{ az:-1.0, el:.40, dist:118 },
              top :{ az:-1.0, el:1.47, dist:118 },
-             edge:{ az:-1.0, el:.015, dist:112 } }[v];
+             edge:{ az:-1.0, el:.015, dist:112 },
+             arms:{ az:-1.0, el:1.30, dist:96 } }[v];
   },
   home(){
     orb.mode = "orbit"; orb.minD = 16; orb.maxD = 420; orb.tgt.set(0,0,0);
@@ -6051,9 +6085,12 @@ layer(4, {
   },
   setView(v){ this.view = v; flyTo(this.preset(v), 1400); },
   update(t){
-    const th = t*OMEGA_SUN;
+    /* "Ride with the arms" is the corotating frame: hold the pattern still and
+       the Sun's *relative* creep through it becomes visible. */
+    const co = this.view === "arms";
+    const th = co ? t*(OMEGA_SUN - OMEGA_ARMS) : t*OMEGA_SUN;
     this.sunTh = th;
-    this.armTh = t*OMEGA_ARMS;
+    this.armTh = co ? 0 : t*OMEGA_ARMS;
     this.disc.rotation.z = this.armTh;
     this.sun.position.set(SUN_R*Math.cos(th), SUN_R*Math.sin(th), Math.sin(th*WAVES)*BOB);
     this.pillars.set(SUN_R*1.22*Math.cos(2.3 + this.armTh),
@@ -6084,12 +6121,19 @@ layer(4, {
     if (arm.front) beacon("orionarm", arm.x, arm.y, 11, "#E8718F", "THE ORION ARM", sideAt(arm.x), t);
     else mark("orionarm", -9e3,-9e3,1);
 
-    if (this.view === "edge")
+    if (this.view === "arms"){
+      tag(W/2, H*.87, "RIDING WITH THE ARMS — THE PATTERN IS HELD STILL",
+          "rgba(232,113,143,.9)", "center", 10.5);
+      tag(W/2, H*.905, "WATCH THE SUN CREEP FORWARD THROUGH IT · ONE ARM TAKES HUNDREDS OF MILLIONS OF YEARS",
+          "rgba(150,162,224,.6)", "center", 9.5);
+    } else if (this.view === "edge")
       tag(W/2, H*.88, "EDGE-ON — THE PINK PATH IS A HELIX, NOT A RING · BOB EXAGGERATED ~4×",
           "rgba(232,113,143,.85)", "center", 10.5);
     else
       tag(W/2, H*.90, "GREY = A FLAT CIRCLE · PINK = THE PATH WE REALLY TAKE",
           "rgba(232,113,143,.6)", "center", 10);
+    tag(W - 24, H - 56, "BLUE = YOUNG STARS THAT DIE BEFORE THEY LEAVE THE ARM",
+        "rgba(150,180,255,.6)", "right", 9.5);
     tag(W - 24, H - 42, "THE ARMS TURN SLOWER THAN THE STARS — WE DRIFT THROUGH THEM",
         "rgba(232,113,143,.55)", "right", 9.5);
 
